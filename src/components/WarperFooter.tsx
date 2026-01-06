@@ -19,7 +19,7 @@ const WarperFooter = () => {
             <div className="hidden md:block w-px h-8 bg-border" />
             <div className="text-center">
               <p className="text-xs text-muted-foreground">Co-Founder</p>
-              <p className="text-sm font-semibold text-accent">RUPASRI</p>
+              <p className="text-sm font-semibold text-accent">Arjun</p>
             </div>
           </div>
         </div>

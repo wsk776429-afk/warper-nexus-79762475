@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.enhance-photo]
 verify_jwt = false
+
+[functions.summarize-pdf]
+verify_jwt = false

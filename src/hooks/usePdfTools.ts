@@ -7,7 +7,11 @@ export interface PdfFile {
   file: File;
   url: string;
   createdAt: Date;
+  summary?: string;
+  isSummarizing?: boolean;
 }
+
+const SUMMARIZE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/summarize-pdf`;
 
 export const usePdfTools = () => {
   const [pdfFiles, setPdfFiles] = useState<PdfFile[]>([]);
@@ -40,6 +44,55 @@ export const usePdfTools = () => {
     return newPdf;
   }, []);
 
+  const summarizePdf = useCallback(async (pdf: PdfFile, language: string = "en") => {
+    setPdfFiles((prev) =>
+      prev.map((p) => (p.id === pdf.id ? { ...p, isSummarizing: true } : p))
+    );
+
+    try {
+      const formData = new FormData();
+      formData.append("pdf", pdf.file);
+      formData.append("language", language);
+
+      const response = await fetch(SUMMARIZE_URL, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to summarize PDF");
+      }
+
+      const data = await response.json();
+
+      setPdfFiles((prev) =>
+        prev.map((p) =>
+          p.id === pdf.id ? { ...p, summary: data.summary, isSummarizing: false } : p
+        )
+      );
+
+      if (selectedPdf?.id === pdf.id) {
+        setSelectedPdf((prev) => prev ? { ...prev, summary: data.summary, isSummarizing: false } : null);
+      }
+
+      toast.success("PDF summarized!");
+      return data.summary;
+    } catch (error) {
+      console.error("PDF summarization error:", error);
+      toast.error(error instanceof Error ? error.message : "Failed to summarize PDF");
+      
+      setPdfFiles((prev) =>
+        prev.map((p) => (p.id === pdf.id ? { ...p, isSummarizing: false } : p))
+      );
+      
+      return null;
+    }
+  }, [selectedPdf]);
+
   const removePdf = useCallback((id: string) => {
     setPdfFiles((prev) => {
       const pdf = prev.find((p) => p.id === id);
@@ -63,6 +116,21 @@ export const usePdfTools = () => {
     toast.success("Download started");
   }, []);
 
+  const downloadSummary = useCallback((pdf: PdfFile) => {
+    if (!pdf.summary) return;
+    
+    const blob = new Blob([pdf.summary], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${pdf.name.replace(".pdf", "")}_summary.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success("Summary downloaded");
+  }, []);
+
   const clearAll = useCallback(() => {
     pdfFiles.forEach((pdf) => URL.revokeObjectURL(pdf.url));
     setPdfFiles([]);
@@ -77,6 +145,8 @@ export const usePdfTools = () => {
     uploadPdf,
     removePdf,
     downloadPdf,
+    downloadSummary,
+    summarizePdf,
     clearAll,
     setIsProcessing,
   };

@@ -94,8 +94,8 @@ serve(async (req) => {
       );
     }
 
-    const sanitizedPrompt = sanitizeInput(prompt) || "Enhance this image, improve quality, colors, lighting, and sharpness. Make it look professional.";
-
+    const sanitizedPrompt = sanitizeInput(prompt) || "";
+    
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {
       console.error("LOVABLE_API_KEY not configured");
@@ -105,7 +105,21 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Enhancing photo for IP: ${clientIP}, prompt: ${sanitizedPrompt}`);
+    // Build enhancement prompt based on features
+    const defaultPrompt = `You are an AI image enhancement specialist. Enhance this image with the following improvements:
+- Super resolution upscaling for higher quality
+- Intelligent noise reduction while preserving details
+- Color correction and vibrant enhancement
+- Improved contrast and dynamic range
+- Sharpening for crisp details
+- Low light enhancement if needed
+- Face restoration if faces are present
+
+Make the image look professional, ultra HD quality. Preserve the original composition and subject while dramatically improving visual quality.`;
+
+    const finalPrompt = sanitizedPrompt.length > 30 ? sanitizedPrompt : defaultPrompt;
+
+    console.log(`Enhancing photo for IP: ${clientIP}, prompt length: ${finalPrompt.length}`);
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -114,14 +128,14 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash-image-preview",
+        model: "google/gemini-3-pro-image-preview",
         messages: [
           {
             role: "user",
             content: [
               {
                 type: "text",
-                text: sanitizedPrompt,
+                text: finalPrompt,
               },
               {
                 type: "image_url",

@@ -1,9 +1,51 @@
 import { useState, useRef } from "react";
-import { ImageIcon, Upload, Download, Trash2, Wand2, Loader2 } from "lucide-react";
+import { ImageIcon, Upload, Download, Trash2, Wand2, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { usePhotoEnhance } from "@/hooks/usePhotoEnhance";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const ENHANCEMENT_MODES = {
+  auto: {
+    label: "Auto Enhance",
+    description: "AI analyzes and applies best enhancements",
+    prompt: "",
+  },
+  portrait: {
+    label: "Portrait",
+    description: "Face enhancement, skin smoothing, eye clarity",
+    prompt: "Enhance this portrait photo: improve skin texture naturally, enhance eye clarity and color, add subtle face lighting, smooth imperfections while keeping natural look, improve hair detail.",
+  },
+  landscape: {
+    label: "Landscape",
+    description: "Vibrant colors, HDR effect, clarity",
+    prompt: "Enhance this landscape photo: boost color vibrancy, add HDR-like dynamic range, enhance sky details, improve clarity and sharpness, make colors pop while keeping natural appearance.",
+  },
+  lowlight: {
+    label: "Low Light",
+    description: "Brighten, reduce noise, recover details",
+    prompt: "Enhance this low-light photo: significantly brighten the image, reduce noise and grain, recover shadow details, improve color accuracy, sharpen while maintaining smooth appearance.",
+  },
+  restore: {
+    label: "Photo Restore",
+    description: "Fix old/damaged photos",
+    prompt: "Restore this old or damaged photo: remove scratches and damage, reduce grain, improve color if faded, enhance clarity, fix artifacts while preserving original character and memories.",
+  },
+  hdr: {
+    label: "HDR Effect",
+    description: "High dynamic range, dramatic look",
+    prompt: "Apply HDR enhancement: expand dynamic range, enhance both shadows and highlights, boost local contrast, add dramatic depth while keeping image natural and not over-processed.",
+  },
+};
+
+type EnhancementMode = keyof typeof ENHANCEMENT_MODES;
 
 const PhotoEnhance = () => {
   const {
@@ -17,8 +59,9 @@ const PhotoEnhance = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [prompt, setPrompt] = useState("");
+  const [customPrompt, setCustomPrompt] = useState("");
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [mode, setMode] = useState<EnhancementMode>("auto");
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -50,9 +93,10 @@ const PhotoEnhance = () => {
 
   const handleEnhance = async () => {
     if (!pendingFile) return;
-    await enhancePhoto(pendingFile, prompt);
+    const finalPrompt = customPrompt.trim() || ENHANCEMENT_MODES[mode].prompt;
+    await enhancePhoto(pendingFile, finalPrompt);
     setPendingFile(null);
-    setPrompt("");
+    setCustomPrompt("");
   };
 
   return (
@@ -61,7 +105,7 @@ const PhotoEnhance = () => {
       <div className="p-4 border-b border-border bg-muted/30">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-semibold flex items-center gap-2">
-            <Wand2 className="w-5 h-5 text-accent" />
+            <Sparkles className="w-5 h-5 text-primary" />
             AI Photo Enhance
           </h2>
           {photos.length > 0 && (
@@ -75,7 +119,7 @@ const PhotoEnhance = () => {
         <div
           className={cn(
             "border-2 border-dashed rounded-lg p-6 text-center transition-colors cursor-pointer",
-            isDragging ? "border-accent bg-accent/10" : "border-border hover:border-accent/50"
+            isDragging ? "border-primary bg-primary/10" : "border-border hover:border-primary/50"
           )}
           onDrop={handleDrop}
           onDragOver={handleDragOver}
@@ -85,7 +129,7 @@ const PhotoEnhance = () => {
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/jpg"
             className="hidden"
             onChange={handleFileChange}
           />
@@ -104,20 +148,47 @@ const PhotoEnhance = () => {
               <p className="text-sm text-muted-foreground">
                 Drop image here or click to upload
               </p>
-              <p className="text-xs text-muted-foreground mt-1">Max 5MB</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                JPG, PNG, WebP • Max 5MB
+              </p>
             </>
           )}
         </div>
 
         {/* Enhancement Options */}
         {pendingFile && (
-          <div className="mt-3 space-y-2">
-            <Input
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Enhancement prompt (optional)"
-              className="w-full"
-            />
+          <div className="mt-3 space-y-3">
+            {/* Mode Selection */}
+            <div>
+              <label className="text-xs text-muted-foreground mb-1.5 block">Enhancement Mode</label>
+              <Select value={mode} onValueChange={(v) => setMode(v as EnhancementMode)}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(ENHANCEMENT_MODES).map(([key, { label, description }]) => (
+                    <SelectItem key={key} value={key}>
+                      <div className="flex flex-col">
+                        <span>{label}</span>
+                        <span className="text-xs text-muted-foreground">{description}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Custom Prompt */}
+            <div>
+              <label className="text-xs text-muted-foreground mb-1.5 block">Custom Instructions (optional)</label>
+              <Input
+                value={customPrompt}
+                onChange={(e) => setCustomPrompt(e.target.value)}
+                placeholder="E.g., Make colors more vibrant..."
+                className="w-full"
+              />
+            </div>
+
             <Button
               className="w-full gap-2"
               onClick={handleEnhance}
@@ -128,7 +199,7 @@ const PhotoEnhance = () => {
               ) : (
                 <Wand2 className="w-4 h-4" />
               )}
-              {isProcessing ? "Enhancing..." : "Enhance Photo"}
+              {isProcessing ? "Enhancing..." : `Enhance with ${ENHANCEMENT_MODES[mode].label}`}
             </Button>
           </div>
         )}
@@ -138,8 +209,8 @@ const PhotoEnhance = () => {
       <div className="flex-1 overflow-y-auto p-4">
         {photos.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center">
-            <div className="w-16 h-16 rounded-full bg-accent/10 flex items-center justify-center mb-4">
-              <Wand2 className="w-8 h-8 text-accent" />
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+              <Sparkles className="w-8 h-8 text-primary" />
             </div>
             <p className="text-muted-foreground text-sm">No photos enhanced yet</p>
             <p className="text-muted-foreground text-xs mt-1">
@@ -166,7 +237,7 @@ const PhotoEnhance = () => {
                     <p className="text-xs text-muted-foreground">Enhanced</p>
                     {photo.status === "processing" ? (
                       <div className="w-full aspect-square bg-muted rounded-lg flex items-center justify-center">
-                        <Loader2 className="w-6 h-6 animate-spin text-accent" />
+                        <Loader2 className="w-6 h-6 animate-spin text-primary" />
                       </div>
                     ) : photo.status === "error" ? (
                       <div className="w-full aspect-square bg-destructive/10 rounded-lg flex items-center justify-center">

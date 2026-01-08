@@ -10,7 +10,7 @@ const corsHeaders = {
 
 // Rate limiting configuration
 const RATE_LIMIT_WINDOW_MS = 60000; // 1 minute
-const MAX_REQUESTS_PER_WINDOW = 5; // Lower limit for photo enhancement (more expensive)
+const MAX_REQUESTS_PER_WINDOW = 15; // Increased limit for photo enhancement
 const rateLimitMap = new Map<string, number[]>();
 
 function checkRateLimit(ip: string): boolean {

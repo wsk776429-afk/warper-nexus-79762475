@@ -18,7 +18,7 @@ export const usePdfTools = () => {
   const [selectedPdf, setSelectedPdf] = useState<PdfFile | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const uploadPdf = useCallback((file: File) => {
+  const uploadPdf = useCallback((file: File, autoSummarize: boolean = true, language: string = "en") => {
     if (file.type !== "application/pdf") {
       toast.error("Please upload a PDF file");
       return null;
@@ -36,11 +36,59 @@ export const usePdfTools = () => {
       file,
       url: URL.createObjectURL(file),
       createdAt: new Date(),
+      isSummarizing: autoSummarize, // Set to true if auto-summarizing
     };
 
     setPdfFiles((prev) => [newPdf, ...prev]);
     setSelectedPdf(newPdf);
     toast.success("PDF uploaded successfully");
+
+    // Auto-summarize if enabled
+    if (autoSummarize) {
+      // Use setTimeout to allow state to update first
+      setTimeout(async () => {
+        try {
+          const formData = new FormData();
+          formData.append("pdf", file);
+          formData.append("language", language);
+
+          const response = await fetch(SUMMARIZE_URL, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+            },
+            body: formData,
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.error || "Failed to summarize PDF");
+          }
+
+          const data = await response.json();
+
+          setPdfFiles((prev) =>
+            prev.map((p) =>
+              p.id === newPdf.id ? { ...p, summary: data.summary, isSummarizing: false } : p
+            )
+          );
+
+          setSelectedPdf((prev) => 
+            prev?.id === newPdf.id ? { ...prev, summary: data.summary, isSummarizing: false } : prev
+          );
+
+          toast.success("PDF summarized automatically!");
+        } catch (error) {
+          console.error("Auto-summarization error:", error);
+          toast.error(error instanceof Error ? error.message : "Auto-summarization failed");
+          
+          setPdfFiles((prev) =>
+            prev.map((p) => (p.id === newPdf.id ? { ...p, isSummarizing: false } : p))
+          );
+        }
+      }, 100);
+    }
+
     return newPdf;
   }, []);
 

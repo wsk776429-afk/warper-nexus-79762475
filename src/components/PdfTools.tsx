@@ -31,7 +31,7 @@ const PdfTools = () => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      uploadPdf(file);
+      uploadPdf(file, true, language); // Auto-summarize with selected language
     }
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -43,7 +43,7 @@ const PdfTools = () => {
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      uploadPdf(file);
+      uploadPdf(file, true, language); // Auto-summarize with selected language
     }
   };
 

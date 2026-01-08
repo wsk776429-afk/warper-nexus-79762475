@@ -58,8 +58,8 @@ function sanitizeInput(input: string): string {
 }
 
 // Validation constants
-const MAX_MESSAGES = 50;
-const MAX_CONTENT_LENGTH = 4000;
+const MAX_MESSAGES = 100;
+const MAX_CONTENT_LENGTH = 50000;
 const MAX_AGENT_LENGTH = 100;
 
 // All 12 agent prompts
